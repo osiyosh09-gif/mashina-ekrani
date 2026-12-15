@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Машина Экрани</string>
+    <string name="touch_service_label">Машина Экрани: сенсор</string>
+    <string name="touch_service_desc">Машина мониторидаги босишларни телефондаги иловага узатади. Фақат «Телефон экрани» режимида ишлатилади.</string>
+</resources>

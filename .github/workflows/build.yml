@@ -1,0 +1,71 @@
+name: APK yig'ish
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Kalit (keystore)
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KS_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          fi
+
+      - name: Yig'ish
+        env:
+          KS_PASS: ${{ secrets.KS_PASS }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          gradle assembleRelease --console=plain 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Xatolarni ko'rsatish
+        if: failure()
+        run: |
+          grep -E "error:|warning: \[|e: |What went wrong|Could not|FAILED|Exception" -A4 "$RUNNER_TEMP/build.log" | head -150 > "$RUNNER_TEMP/err.txt" || true
+          split -l 30 "$RUNNER_TEMP/err.txt" "$RUNNER_TEMP/part_" || true
+          for f in "$RUNNER_TEMP"/part_*; do
+            [ -f "$f" ] || continue
+            msg=$(sed -e 's/%/%25/g' "$f" | sed -e ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=Build xatosi::$msg"
+          done
+
+      - name: APK nomlash
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/*.apk "out/MashinaEkrani-1.0.${{ github.run_number }}.apk"
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MashinaEkrani-apk
+          path: out/*.apk
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" out/*.apk \
+            --title "Mashina Ekrani 1.0.${{ github.run_number }}" \
+            --notes "APK: telefonga o'rnating (Android Auto)."

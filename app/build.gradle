@@ -1,0 +1,57 @@
+plugins {
+    id 'com.android.application'
+}
+
+def ksFile = System.getenv("KS_FILE")
+def ksPass = System.getenv("KS_PASS")
+
+android {
+    namespace 'uz.mashina.ekran'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'uz.mashina.ekran'
+        minSdk 26
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
+        versionName "1.0." + (System.getenv("VERSION_CODE") ?: "1")
+    }
+
+    signingConfigs {
+        release {
+            if (ksFile != null && new File(ksFile).exists()) {
+                storeFile file(ksFile)
+                storePassword ksPass
+                keyAlias 'mashina'
+                keyPassword ksPass
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ksFile != null && new File(ksFile).exists()) {
+                signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.debug
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation 'androidx.car.app:app:1.4.0'
+    implementation 'androidx.car.app:app-projected:1.4.0'
+    implementation 'androidx.core:core:1.13.1'
+}
